@@ -1,0 +1,479 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --bg-dark: #1e1e1e;
+  --bg-darker: #151515;
+  --code-gray: #d4d4d4;
+  --code-blue: #569cd6;
+  --code-green: #6a9955;
+  --purple-glow: #9d4edd;
+  --rpg-sky: #090a0f;
+  --rpg-ground: #1a1e29;
+  --hp-green: #38b000;
+  --hp-red: #d00000;
+  --accent: #ffb703;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: #000;
+  color: white;
+  overflow: hidden;
+}
+
+.font-pixel {
+  font-family: 'Press Start 2P', cursive;
+}
+
+.font-code {
+  font-family: 'Fira Code', monospace;
+}
+
+select, input, button, textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+.title-screen {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(circle at center, #240046, #10002b);
+  position: relative;
+}
+
+.title-screen h1 {
+  font-size: 4rem;
+  color: var(--accent);
+  text-shadow: 4px 4px 0 #9d4edd, -2px -2px 0 #e0aaef;
+  margin-bottom: 2rem;
+  animation: float 3s ease-in-out infinite;
+}
+
+.form-panel {
+  background: rgba(0,0,0,0.6);
+  padding: 2rem;
+  border: 4px solid #fff;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 400px;
+}
+
+.label-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.form-panel select, .form-panel input {
+  padding: 0.75rem;
+  background: #000;
+  border: 2px solid var(--purple-glow);
+  color: #fff;
+  font-size: 0.8rem;
+}
+
+.btn-start {
+  padding: 1rem;
+  background: var(--hp-green);
+  border: 4px solid #fff;
+  color: #fff;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform 0.1s, filter 0.2s;
+}
+
+.btn-start:hover {
+  transform: scale(1.05);
+  filter: brightness(1.2);
+}
+
+.btn-start:disabled {
+  background: #555;
+  cursor: not-allowed;
+  transform: none;
+  filter: none;
+}
+
+.game-container {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+}
+
+/* LEFT SIDE - CODE ARENA */
+.code-arena {
+  width: 50%;
+  height: 100%;
+  background-color: var(--bg-dark);
+  display: flex;
+  flex-direction: column;
+  border-right: 4px solid var(--purple-glow);
+  position: relative;
+}
+
+.problem-header {
+  padding: 1rem;
+  background-color: var(--bg-darker);
+  border-bottom: 1px solid #333;
+}
+
+.problem-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.difficulty-badge {
+  font-size: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 12px;
+  text-transform: uppercase;
+}
+.diff-Easy { background: var(--hp-green); }
+.diff-Medium { background: #fca311; color: black; }
+.diff-Hard { background: var(--hp-red); }
+
+.problem-description {
+  color: var(--code-gray);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  max-height: 150px;
+  overflow-y: auto;
+  padding: 1rem;
+}
+
+.editor-toolbar {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+  background: #252526;
+  border-bottom: 1px solid #333;
+  align-items: center;
+}
+
+.editor-toolbar select {
+  background: #333;
+  border: 1px solid #555;
+  color: #fff;
+  padding: 0.25rem;
+}
+
+.monaco-editor-wrapper {
+  flex-grow: 1;
+  display: flex;
+  position: relative;
+  background: var(--bg-dark);
+  overflow: hidden;
+}
+
+.line-numbers {
+  padding: 1rem 0.5rem;
+  background: var(--bg-darker);
+  color: #858585;
+  text-align: right;
+  user-select: none;
+  width: 3rem;
+}
+
+.code-textarea {
+  flex-grow: 1;
+  background: transparent;
+  color: var(--code-gray);
+  border: none;
+  padding: 1rem;
+  outline: none;
+  resize: none;
+  white-space: pre-wrap;
+  tab-size: 4;
+}
+
+.code-textarea::selection {
+  background: #264f78;
+}
+
+.action-bar {
+  padding: 1rem;
+  background: var(--bg-darker);
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+  border-top: 1px solid #333;
+}
+
+.btn-action {
+  padding: 0.5rem 1.5rem;
+  border: none;
+  border-radius: 4px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.btn-action:hover { opacity: 0.8; }
+.btn-run { background: #4a4e69; color: #fff; }
+.btn-submit { background: var(--hp-green); color: #fff; }
+.btn-hint { background: #fca311; color: #000; margin-right: auto; }
+
+/* TIMER */
+.timer-display {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  font-size: 1.5rem;
+  color: var(--hp-red);
+  text-shadow: 2px 2px 0 #000;
+  z-index: 10;
+}
+
+.timer-running-out {
+  animation: pulse-red 1s infinite;
+}
+
+/* HINT PANEL */
+.hint-panel {
+  position: absolute;
+  bottom: 80px;
+  left: 10px;
+  width: calc(100% - 20px);
+  background: #f4e8c1;
+  color: #3b2f2f;
+  padding: 1rem;
+  border: 2px solid #8b5a2b;
+  border-radius: 4px;
+  font-family: 'Times New Roman', serif;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.5);
+  font-style: italic;
+  display: flex;
+  flex-direction: column;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+/* RIGHT SIDE - RPG WORLD */
+.rpg-world {
+  width: 50%;
+  height: 100%;
+  background-size: cover !important;
+  background-position: center bottom !important;
+  background-repeat: no-repeat !important;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+.hud-top {
+  display: flex;
+  justify-content: space-between;
+  padding: 1rem;
+  background: rgba(0,0,0,0.5);
+  border-bottom: 2px solid #fff;
+}
+
+.player-info, .enemy-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 40%;
+}
+
+.level-badge {
+  font-size: 0.7rem;
+  color: var(--accent);
+}
+
+.hp-bar-container {
+  width: 100%;
+  height: 15px;
+  background: #333;
+  border: 2px solid #fff;
+  position: relative;
+}
+
+.hp-bar-fill {
+  height: 100%;
+  background: var(--hp-green);
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hp-text {
+  position: absolute;
+  right: 2px;
+  top: -2px;
+  font-size: 0.6rem;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000;
+}
+
+/* BATTLE SCENE */
+.battle-scene {
+  flex-grow: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10%;
+}
+
+.sprite {
+  font-size: 5rem;
+  filter: drop-shadow(0 0 10px rgba(255,255,255,0.2));
+  transition: transform 0.2s;
+  position: relative;
+}
+.pixel-sprite {
+  height: 15rem;
+  image-rendering: pixelated;
+}
+
+/* Battle Animations */
+.anim-enemy-attack {
+  animation: attack-dash-left 0.3s ease-in-out;
+}
+.anim-player-attack {
+  animation: attack-dash-right 0.3s ease-in-out;
+}
+.anim-hurt {
+  animation: shake 0.4s ease-in-out;
+  filter: sepia(100%) hue-rotate(300deg) saturate(300%);
+}
+.anim-cast {
+  animation: float 0.5s ease-in-out;
+  filter: brightness(1.5) drop-shadow(0 0 20px var(--accent));
+}
+
+@keyframes attack-dash-left {
+  0% { transform: translateX(0); }
+  50% { transform: translateX(-50px); }
+  100% { transform: translateX(0); }
+}
+@keyframes attack-dash-right {
+  0% { transform: translateX(0); }
+  50% { transform: translateX(50px); }
+  100% { transform: translateX(0); }
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-10px) rotate(-5deg); }
+  75% { transform: translateX(10px) rotate(5deg); }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+@keyframes pulse-red {
+  0%, 100% { color: var(--hp-red); transform: scale(1); }
+  50% { color: #ff4d4d; transform: scale(1.1); }
+}
+
+/* DAMAGE NUMBERS */
+.damage-number {
+  position: absolute;
+  font-size: 2rem;
+  font-weight: bold;
+  color: #fff;
+  text-shadow: 2px 2px 0 #000;
+  pointer-events: none;
+  animation: float-up 1s ease-out forwards;
+  z-index: 20;
+}
+.damage-crit { color: var(--accent); font-size: 3rem; }
+.damage-heal { color: var(--hp-green); }
+.damage-player { color: var(--hp-red); }
+
+@keyframes float-up {
+  0% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-50px); }
+}
+
+/* BATTLE LOG */
+.battle-log {
+  height: 150px;
+  background: rgba(0, 0, 0, 0.8);
+  border-top: 4px solid #fff;
+  padding: 1rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
+.log-entry {
+  animation: fade-in 0.3s ease-in;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.log-system { color: #888; }
+.log-attack { color: #fff; }
+.log-crit { color: var(--accent); }
+.log-enemy { color: var(--hp-red); }
+.log-heal { color: var(--hp-green); }
+
+/* SCREEN OVERLAYS */
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.9);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  text-align: center;
+}
+
+.overlay h2 {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  color: var(--accent);
+  text-shadow: 2px 2px 0 #000;
+  animation: pulse-red 2s infinite;
+}
+
+.overlay p {
+  font-size: 1rem;
+  margin-bottom: 2rem;
+  color: #ccc;
+}
+
+.overlay button {
+  padding: 1rem 2rem;
+  font-size: 1rem;
+  background: var(--bg-darker);
+  border: 4px solid #fff;
+  color: #fff;
+  cursor: pointer;
+}
+.overlay button:hover {
+  background: #333;
+}
+
+/* Misc Utilities */
+.loading-spinner {
+  border: 4px solid rgba(255,255,255,0.1);
+  border-left-color: var(--accent);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  animation: spin 1s linear infinite;
+  margin: 20px auto;
+}
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
