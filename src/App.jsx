@@ -5,19 +5,93 @@ import './App.css';
 const DIFFICULTIES = {
   Easy: { time: 5 * 60, xpMult: 1 },
   Medium: { time: 10 * 60, xpMult: 2 },
-  Hard: { time: 15 * 60, xpMult: 3 }
+  Hard: { time: 15 * 60, xpMult: 3 },
+  Insane: { time: 3 * 60, xpMult: 5 }
 };
 
 const TOPICS = ['Arrays', 'Strings', 'Trees', 'Graphs', 'Dynamic Programming'];
 
+const getBackSprite = (id) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/back/${id}.gif`;
+
+// simple Web Audio API wrapper
+const playSFX = (type) => {
+  try {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    if (type === 'attack') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(400, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.1);
+      gain.gain.setValueAtTime(0.1, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.1);
+    } else if (type === 'hurt') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(150, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(50, ctx.currentTime + 0.3);
+      gain.gain.setValueAtTime(0.2, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.3);
+    } else if (type === 'heal' || type === 'potion') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(400, ctx.currentTime);
+      osc.frequency.linearRampToValueAtTime(800, ctx.currentTime + 0.2);
+      gain.gain.setValueAtTime(0.1, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.4);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.4);
+    } else if (type === 'crit') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(800, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.2);
+      gain.gain.setValueAtTime(0.2, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.2);
+    } else if (type === 'error') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(100, ctx.currentTime);
+      osc.frequency.linearRampToValueAtTime(50, ctx.currentTime + 0.5);
+      gain.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.5);
+    } else if (type === 'level') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(400, ctx.currentTime);
+      osc.frequency.setValueAtTime(600, ctx.currentTime + 0.1);
+      osc.frequency.setValueAtTime(800, ctx.currentTime + 0.2);
+      gain.gain.setValueAtTime(0.1, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.5);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.4);
+    }
+  } catch (e) {
+    console.error("Audio failed", e);
+  }
+};
+
+const SHOP_ITEMS = [
+  { id: 4, name: 'Charmander', price: 0 },
+  { id: 25, price: 100, name: 'Pikachu' },
+  { id: 133, price: 150, name: 'Eevee' },
+  { id: 1, price: 200, name: 'Bulbasaur' },
+  { id: 7, price: 200, name: 'Squirtle' },
+  { id: 94, price: 400, name: 'Gengar' },
+  { id: 6, price: 600, name: 'Charizard' },
+  { id: 149, price: 1000, name: 'Dragonite' },
+  { id: 150, price: 2500, name: 'Mewtwo' }
+];
+
 const SPRITES = {
-  player: [
-    'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/back/4.gif',
-    'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/back/5.gif',
-    'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/back/6.gif',
-    'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/back/149.gif',
-    'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/back/150.gif'
-  ],
   enemy: {
     'Arrays': 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/76.gif', // Golem
     'Strings': 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/24.gif', // Arbok
@@ -77,9 +151,36 @@ export default function App() {
   const [topic, setTopic] = useState('Arrays');
   const [difficulty, setDifficulty] = useState('Easy');
   
+  // Admin State
+  const [adminUser, setAdminUser] = useState('');
+  const [adminPass, setAdminPass] = useState('');
+  const [adminError, setAdminError] = useState('');
+  
+  // Leaderboard State
+  const [leaderboard, setLeaderboard] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('cq_leaderboard')) || []; }
+    catch(e) { return []; }
+  });
+
+  const saveScore = (finalPlayer) => {
+    if (finalPlayer.problemsSolved === 0) return;
+    const newEntry = {
+      id: Date.now(),
+      date: new Date().toLocaleDateString(),
+      solved: finalPlayer.problemsSolved,
+      xp: finalPlayer.xp,
+      maxStreak: finalPlayer.maxStreak || finalPlayer.streak || 0
+    };
+    const updated = [...leaderboard, newEntry].sort((a,b) => b.xp - a.xp).slice(0, 10);
+    setLeaderboard(updated);
+    localStorage.setItem('cq_leaderboard', JSON.stringify(updated));
+  };
+  
   // Player State
   const [player, setPlayer] = useState({
-    level: 1, xp: 0, maxHp: 100, hp: 100, streak: 0, problemsSolved: 0
+    level: 1, xp: 0, maxHp: 100, hp: 100, streak: 0, maxStreak: 0, problemsSolved: 0, gold: 0, potions: 3,
+    unlockedSprites: [getBackSprite(4)],
+    equippedSprite: getBackSprite(4)
   });
   
   // Enemy State
@@ -98,6 +199,7 @@ export default function App() {
   const [logs, setLogs] = useState([]);
   const [playerAnim, setPlayerAnim] = useState('');
   const [enemyAnim, setEnemyAnim] = useState('');
+  const [screenShake, setScreenShake] = useState('');
   const [damageNumbers, setDamageNumbers] = useState([]); // {id, val, isPlayer, crit}
   
   const timerRef = useRef(null);
@@ -150,16 +252,22 @@ export default function App() {
     setPlayerAnim('anim-hurt');
     setEnemyAnim('anim-enemy-attack');
     spawnDamageNumber(30, true);
+    playSFX('hurt');
+    setScreenShake('anim-screen-shake');
     
     setPlayer(p => {
       const newHp = Math.max(0, p.hp - 30);
-      if (newHp === 0) setTimeout(() => setGameState('GAME_OVER'), 1000);
+      if (newHp === 0) {
+        saveScore(p);
+        setTimeout(() => setGameState('GAME_OVER'), 1000);
+      }
       return { ...p, hp: newHp, streak: 0 };
     });
     
     setTimeout(() => {
       setPlayerAnim('');
       setEnemyAnim('');
+      setScreenShake('');
     }, 500);
   };
 
@@ -199,6 +307,7 @@ export default function App() {
     setEnemy(e => {
       const regenerated = Math.min(e.maxHp, e.hp + 10);
       spawnDamageNumber(10, false, false, true);
+      playSFX('heal');
       addLog(`The monster absorbs your focus and regenerates 10 HP!`, 'enemy');
       return { ...e, hp: regenerated };
     });
@@ -220,6 +329,8 @@ export default function App() {
     let evalData;
     if (code.includes("Math.random()") || code.includes("return true") || code.includes("return false")) {
       evalData = { verdict: "Wrong", damage: 0, xpEarned: 0, rpgMessage: "The enemy easily dodges your predictable attack!" };
+    } else if (code.length < template.length || code.includes("error") || code.includes("crash")) {
+      evalData = { verdict: "CritFail", damage: 0, xpEarned: 0, rpgMessage: "CRITICAL FAILURE! Your code crashed and exploded in your face!" };
     } else if (isVeryLong) {
       evalData = { verdict: "Correct", damage: 100, xpEarned: 50, rpgMessage: "CRITICAL HIT! Your efficient logic pierces the enemy's armor!" };
     } else if (isModified) {
@@ -232,10 +343,14 @@ export default function App() {
       setPlayerAnim('');
       
       if (evalData.verdict === 'Correct' || evalData.verdict === 'Partial') {
-        const dmg = evalData.damage || 50;
+        const comboMult = 1 + (player.streak * 0.2); // 20% bonus damage per streak
+        const dmg = Math.floor((evalData.damage || 50) * comboMult);
+        if (comboMult > 1) addLog(`COMBO MULTIPLIER! x${comboMult.toFixed(1)} Damage!`, 'crit');
+
         setEnemyAnim('anim-hurt');
         spawnDamageNumber(dmg, false, evalData.verdict === 'Correct');
         addLog(evalData.rpgMessage, evalData.verdict === 'Correct' ? 'crit' : 'attack');
+        if (evalData.verdict === 'Correct') playSFX('crit'); else playSFX('attack');
         
         setEnemy(e => {
           const newHp = Math.max(0, e.hp - dmg);
@@ -248,22 +363,42 @@ export default function App() {
         setTimeout(() => setEnemyAnim(''), 500);
       } else {
         // Wrong answer -> Enemy counter attacks
-        setEnemyAnim('anim-enemy-attack');
-        setTimeout(() => setPlayerAnim('anim-hurt'), 200);
-        const dmg = 20;
-        spawnDamageNumber(dmg, true);
-        addLog(evalData.rpgMessage, 'enemy');
-        addLog(`${enemy.name} counterattacks for ${dmg} damage!`, 'enemy');
-        
-        setPlayer(p => {
-          const newHp = Math.max(0, p.hp - dmg);
-          if (newHp === 0) setTimeout(() => setGameState('GAME_OVER'), 1000);
-          return { ...p, hp: newHp, streak: 0 };
-        });
+        // If CritFail -> self damage + enemy attack
+        if (evalData.verdict === 'CritFail') {
+             setPlayerAnim('anim-hurt');
+             setScreenShake('anim-screen-shake');
+             spawnDamageNumber(40, true, true);
+             playSFX('error');
+             addLog(evalData.rpgMessage, 'enemy');
+             setPlayer(p => {
+               const newHp = Math.max(0, p.hp - 40);
+               if (newHp === 0) { saveScore(p); setTimeout(() => setGameState('GAME_OVER'), 1000); }
+               return { ...p, hp: newHp, streak: 0 };
+             });
+        } else {
+             setEnemyAnim('anim-enemy-attack');
+             setTimeout(() => setPlayerAnim('anim-hurt'), 200);
+             const dmg = 20;
+             spawnDamageNumber(dmg, true);
+             playSFX('hurt');
+             setScreenShake('anim-screen-shake');
+             addLog(evalData.rpgMessage, 'enemy');
+             addLog(`${enemy.name} counterattacks for ${dmg} damage!`, 'enemy');
+             
+             setPlayer(p => {
+               const newHp = Math.max(0, p.hp - dmg);
+               if (newHp === 0) {
+                 saveScore(p);
+                 setTimeout(() => setGameState('GAME_OVER'), 1000);
+               }
+               return { ...p, hp: newHp, streak: 0 };
+             });
+        }
         
         setTimeout(() => {
           setEnemyAnim('');
           setPlayerAnim('');
+          setScreenShake('');
         }, 600);
       }
     }, 500); // Wait for cast animation
@@ -274,8 +409,16 @@ export default function App() {
     addLog("Victory! The enemy disintegrates.", 'system');
     
     // Bonus calculations
+    const isFlawless = player.hp === player.maxHp;
+    const flawlessBonus = isFlawless ? 2.0 : 1.0;
+    const streakBonus = 1 + (player.streak * 0.1); // 10% more XP/Gold per streak length
+
     const timeBonus = Math.floor((timer / DIFFICULTIES[difficulty].time) * 20);
-    const xpGained = Math.floor((baseXp + timeBonus) * DIFFICULTIES[difficulty].xpMult);
+    const xpGained = Math.floor((baseXp + timeBonus) * DIFFICULTIES[difficulty].xpMult * flawlessBonus * streakBonus);
+    const goldGained = xpGained;
+    
+    if (isFlawless) addLog(`FLAWLESS VICTORY! Double XP/Gold!`, 'crit');
+    if (player.streak > 0) addLog(`STREAK BONUS: x${streakBonus.toFixed(1)} Rewards!`, 'crit');
     
     setPlayer(p => {
       let newXp = p.xp + xpGained;
@@ -290,16 +433,20 @@ export default function App() {
         newXp -= xpNeeded;
         newMaxHp += 20;
         newHp = newMaxHp; // Full heal on level up
+        playSFX('level');
         addLog(`Level Up! You are now Level ${newLevel}!`, 'crit');
       }
-      return { ...p, level: newLevel, xp: newXp, maxHp: newMaxHp, hp: newHp, streak: p.streak + 1, problemsSolved: p.problemsSolved + 1 };
+      return { ...p, level: newLevel, xp: newXp, maxHp: newMaxHp, hp: newHp, streak: p.streak + 1, maxStreak: Math.max(p.maxStreak || 0, p.streak + 1), problemsSolved: p.problemsSolved + 1, gold: (p.gold || 0) + goldGained };
     });
     
-    setTimeout(() => setGameState('VICTORY'), 1500);
+    setTimeout(() => {
+      playSFX('heal');
+      setGameState('VICTORY')
+    }, 1500);
   };
 
   const restart = () => {
-    setPlayer({ level: 1, xp: 0, maxHp: 100, hp: 100, streak: 0, problemsSolved: 0 });
+    setPlayer(p => ({ ...p, level: 1, xp: 0, maxHp: 100, hp: 100, streak: 0, maxStreak: 0, problemsSolved: 0, potions: 3 }));
     setGameState('TITLE');
   };
 
@@ -310,8 +457,11 @@ export default function App() {
         <h1>CODE QUEST</h1>
         <div className="form-panel" style={{ width: '450px' }}>
           <p style={{ textAlign: 'center', fontSize: '0.8rem', color: 'var(--code-gray)', marginBottom: '1rem', lineHeight: '1.5' }}>
-            Battle Monsters by solving legendary Leetcode Problems! No API Key required.
+            Battle Monsters by solving legendary Leetcode Problems!
           </p>
+          <div style={{ textAlign: 'center', color: 'var(--accent)', marginBottom: '1rem' }}>
+            🪙 Gold: {player.gold || 0}
+          </div>
           <div className="label-group">
             <label>TOPIC</label>
             <select value={topic} onChange={e => setTopic(e.target.value)}>
@@ -325,7 +475,145 @@ export default function App() {
             </select>
           </div>
           <button className="btn-start font-pixel" onClick={startGame}>START BATTLE</button>
+          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+            <button className="btn-start font-pixel" style={{ background: 'var(--purple-glow)', flexGrow: 1 }} onClick={() => setGameState('STORE')}>POKéMART</button>
+            <button className="btn-start font-pixel" style={{ background: '#e07a5f', flexGrow: 1 }} onClick={() => setGameState('LEADERBOARD')}>RANKINGS</button>
+          </div>
+          <button className="btn-start font-pixel" style={{ background: '#333', marginTop: '0.5rem', fontSize: '0.6rem', padding: '0.5rem', alignSelf: 'center', width: 'auto' }} onClick={() => setGameState('ADMIN')}>ADMIN LOGIN</button>
         </div>
+      </div>
+    );
+  }
+
+  if (gameState === 'ADMIN') {
+    return (
+      <div className="title-screen font-pixel">
+        <h1 style={{ fontSize: '2.5rem' }}>SYSTEM OVERRIDE</h1>
+        <div className="form-panel" style={{ width: '400px' }}>
+          {adminError && <p style={{ color: 'var(--hp-red)', fontSize: '0.8rem', textAlign: 'center' }}>{adminError}</p>}
+          <div className="label-group">
+            <label>USERNAME</label>
+            <input type="text" value={adminUser} onChange={e => setAdminUser(e.target.value)} />
+          </div>
+          <div className="label-group">
+            <label>PASSWORD</label>
+            <input type="password" value={adminPass} onChange={e => setAdminPass(e.target.value)} />
+          </div>
+          <button className="btn-start font-pixel" style={{ background: 'var(--hp-red)' }} onClick={() => {
+            if (adminUser === 'admin' && adminPass === 'admin') {
+              setPlayer(p => ({ ...p, gold: 9999999 }));
+              setGameState('TITLE');
+              setAdminUser('');
+              setAdminPass('');
+              setAdminError('');
+            } else {
+              setAdminError('ACCESS DENIED: INTRUDER LOGGED');
+            }
+          }}>BYPASS PROTOCOL</button>
+          <button className="btn-start font-pixel" style={{ background: '#555' }} onClick={() => {
+            setGameState('TITLE');
+            setAdminError('');
+          }}>CANCEL</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (gameState === 'LEADERBOARD') {
+    return (
+      <div className="title-screen font-pixel" style={{ padding: '2rem', height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <h1 style={{ fontSize: '3rem', marginBottom: '2rem', color: '#e07a5f', textShadow: '4px 4px 0 #333' }}>HALL OF FAME</h1>
+        <div style={{ width: '700px', background: 'rgba(0,0,0,0.8)', border: '4px solid white', padding: '2rem', borderRadius: '8px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid #555', paddingBottom: '1rem', marginBottom: '1rem', color: 'var(--accent)', fontSize: '1.2rem' }}>
+            <span style={{ width: '10%' }}>#</span>
+            <span style={{ width: '25%' }}>DATE</span>
+            <span style={{ width: '15%', textAlign: 'center' }}>SOLVED</span>
+            <span style={{ width: '25%', textAlign: 'center' }}>XP</span>
+            <span style={{ width: '25%', textAlign: 'right' }}>BEST STREAK</span>
+          </div>
+          {leaderboard.length === 0 ? <p style={{textAlign: 'center', marginTop: '2rem'}}>No records established. Enter the fray!</p> : 
+            leaderboard.map((entry, idx) => (
+              <div key={entry.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.8rem 0', color: idx === 0 ? 'var(--accent)' : 'white', borderBottom: '1px solid #333' }}>
+                <span style={{ width: '10%' }}>{idx + 1}</span>
+                <span style={{ width: '25%', fontSize: '0.8rem' }}>{entry.date}</span>
+                <span style={{ width: '15%', textAlign: 'center' }}>{entry.solved}</span>
+                <span style={{ width: '25%', textAlign: 'center' }}>{entry.xp}</span>
+                <span style={{ width: '25%', textAlign: 'right' }}>{entry.maxStreak} 🔥</span>
+              </div>
+            ))
+          }
+        </div>
+        <button className="btn-start font-pixel" style={{ marginTop: '2rem' }} onClick={() => setGameState('TITLE')}>BACK TO MENU</button>
+      </div>
+    );
+  }
+
+  if (gameState === 'STORE') {
+    return (
+      <div className="title-screen font-pixel" style={{ padding: '2rem', height: '100vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <h1 style={{ fontSize: '3rem', marginBottom: '1rem' }}>POKéMART</h1>
+        <div style={{ color: 'var(--accent)', marginBottom: '2rem', fontSize: '1.5rem' }}>🪙 Gold: {player.gold || 0}</div>
+        
+        {/* Potions Shop */}
+        <div style={{ background: 'rgba(0,0,0,0.8)', border: '4px solid #fca311', padding: '1rem', borderRadius: '8px', marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '400px' }}>
+             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                <span style={{ fontSize: '2rem' }}>🧪</span>
+                <div>
+                   <h3 style={{ fontSize: '0.8rem', color: 'white' }}>HP Potion (Heals 40)</h3>
+                   <div style={{ color: 'var(--accent)', fontSize: '0.8rem', marginTop: '0.5rem' }}>50 Gold</div>
+                </div>
+             </div>
+             <div>
+                <span style={{ color: 'white', marginRight: '1rem', fontSize: '0.8rem' }}>Owned: {player.potions}</span>
+                <button 
+                  disabled={player.gold < 50}
+                  onClick={() => {
+                     setPlayer(p => ({ ...p, gold: p.gold - 50, potions: p.potions + 1 }));
+                     playSFX('heal');
+                  }}
+                  style={{ background: player.gold >= 50 ? 'var(--hp-green)' : '#555', color: 'white', border: '2px solid white', padding: '0.5rem', cursor: player.gold >= 50 ? 'pointer' : 'not-allowed', fontFamily: 'inherit' }}>
+                  BUY
+                </button>
+             </div>
+        </div>
+
+        <div className="store-grid" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'center', maxWidth: '800px' }}>
+          {SHOP_ITEMS.map(item => {
+            const spriteUrl = getBackSprite(item.id);
+            const isUnlocked = player.unlockedSprites.includes(spriteUrl);
+            const isEquipped = player.equippedSprite === spriteUrl;
+            
+            return (
+              <div key={item.id} className="store-item" style={{ background: 'rgba(0,0,0,0.8)', border: '2px solid white', padding: '1rem', borderRadius: '8px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', width: '200px' }}>
+                <img src={spriteUrl} alt={item.name} style={{ height: '80px', imageRendering: 'pixelated', marginBottom: '1rem' }} />
+                <h3 style={{ fontSize: '0.8rem', marginBottom: '0.5rem', color: isUnlocked ? 'white' : 'var(--code-gray)' }}>{item.name}</h3>
+                {!isUnlocked && <div style={{ color: 'var(--accent)', marginBottom: '1rem', fontSize: '0.8rem' }}>{item.price} Gold</div>}
+                
+                {isEquipped ? (
+                  <button disabled style={{ background: 'var(--hp-green)', color: 'white', border: '2px solid white', padding: '0.5rem', width: '100%', cursor: 'not-allowed', opacity: 0.8, fontFamily: 'inherit' }}>EQUIPPED</button>
+                ) : isUnlocked ? (
+                  <button onClick={() => setPlayer(p => ({...p, equippedSprite: spriteUrl}))} style={{ background: '#333', color: 'white', border: '2px solid white', padding: '0.5rem', width: '100%', cursor: 'pointer', fontFamily: 'inherit' }}>EQUIP</button>
+                ) : (
+                  <button 
+                    disabled={player.gold < item.price}
+                    onClick={() => {
+                      setPlayer(p => ({
+                        ...p, 
+                        gold: p.gold - item.price, 
+                        unlockedSprites: [...p.unlockedSprites, spriteUrl],
+                        equippedSprite: spriteUrl
+                      }))
+                    }} 
+                    style={{ background: player.gold >= item.price ? 'var(--purple-glow)' : '#555', color: 'white', border: '2px solid white', padding: '0.5rem', width: '100%', cursor: player.gold >= item.price ? 'pointer' : 'not-allowed', fontFamily: 'inherit' }}>
+                    BUY
+                  </button>
+                )}
+              </div>
+            )
+          })}
+        </div>
+        
+        <button className="btn-start font-pixel" style={{ marginTop: '2rem' }} onClick={() => setGameState('TITLE')}>EXIT STORE</button>
       </div>
     );
   }
@@ -346,7 +634,7 @@ export default function App() {
   const formatTime = (s) => `${Math.floor(s/60)}:${(s%60).toString().padStart(2, '0')}`;
 
   const getPlayerSprite = () => {
-    return SPRITES.player[Math.min(SPRITES.player.length - 1, Math.floor((player.level - 1) / 3))] || SPRITES.player[0];
+    return player.equippedSprite || getBackSprite(4);
   };
   
   const getEnemySprite = () => SPRITES.enemy[enemy.topic] || '👾';
@@ -407,17 +695,33 @@ export default function App() {
         
         <div className="action-bar font-pixel">
           <button className="btn-action btn-hint" onClick={handleHint} disabled={!problem || enemy.hp <= 0}>? HINT</button>
-          <button className="btn-action btn-run" onClick={() => addLog("Tests simulated. Real judgement comes upon submission.", "system")}>RUN</button>
+          
+          <button className="btn-action btn-run" style={{ background: 'var(--hp-green)', display: 'flex', alignItems: 'center', gap: '0.5rem' }} 
+            disabled={!problem || enemy.hp <= 0 || player.potions <= 0}
+            onClick={() => {
+               if (player.potions > 0) {
+                  playSFX('potion');
+                  setPlayerAnim('anim-potion');
+                  setPlayer(p => ({ ...p, potions: p.potions - 1, hp: Math.min(p.maxHp, p.hp + 40) }));
+                  spawnDamageNumber(40, true, false, true);
+                  addLog("You guzzled a Potion and recovered 40 HP!", "heal");
+                  setTimeout(() => setPlayerAnim(''), 1000);
+               }
+            }}
+          >
+            🧪 DRINK ({player.potions})
+          </button>
+
           <button className="btn-action btn-submit" onClick={submitCode} disabled={!problem || enemy.hp <= 0}>SUBMIT ATTACK</button>
         </div>
       </div>
 
       {/* RIGHT: RPG WORLD */}
-      <div className="rpg-world font-pixel" style={{ backgroundImage: BATTLE_BGS[enemy.topic] || BATTLE_BGS['Arrays'] }}>
+      <div className={`rpg-world font-pixel ${screenShake}`} style={{ backgroundImage: BATTLE_BGS[enemy.topic] || BATTLE_BGS['Arrays'] }}>
         <div className="hud-top">
           <div className="player-info">
             <span style={{color: 'white'}}>HERO {player.streak >= 3 && '🔥'.repeat(Math.min(3, Math.floor(player.streak/3)))}</span>
-            <span className="level-badge">LVL {player.level} | XP: {player.xp}/{player.level*100}</span>
+            <span className="level-badge">LVL {player.level} | XP: {player.xp}/{player.level*100} | 🪙 {player.gold || 0}</span>
             <div className="hp-bar-container">
               <div className="hp-bar-fill" style={{ width: `${(player.hp / player.maxHp) * 100}%` }}></div>
               <span className="hp-text">{Math.floor(player.hp)}/{player.maxHp}</span>

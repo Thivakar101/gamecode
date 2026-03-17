@@ -353,6 +353,12 @@ select, input, button, textarea {
   animation: float 0.5s ease-in-out;
   filter: brightness(1.5) drop-shadow(0 0 20px var(--accent));
 }
+.anim-screen-shake {
+  animation: screen-shake 0.3s ease-in-out;
+}
+.anim-potion {
+  animation: potion-glow 1s ease-in-out;
+}
 
 @keyframes attack-dash-left {
   0% { transform: translateX(0); }
@@ -372,6 +378,17 @@ select, input, button, textarea {
 @keyframes float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-10px); }
+}
+@keyframes screen-shake {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  20% { transform: translate(-10px, 10px) rotate(-2deg); }
+  40% { transform: translate(10px, -10px) rotate(2deg); }
+  60% { transform: translate(-10px, -10px) rotate(-2deg); }
+  80% { transform: translate(10px, 10px) rotate(2deg); }
+}
+@keyframes potion-glow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: sepia(100%) hue-rotate(90deg) saturate(300%) brightness(1.5); transform: scale(1.1); }
 }
 @keyframes pulse-red {
   0%, 100% { color: var(--hp-red); transform: scale(1); }
