@@ -2,14 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 
 // --- CONSTANTS & CONFIG ---
-const DIFFICULTIES = {
-  Easy: { time: 5 * 60, xpMult: 1 },
-  Medium: { time: 10 * 60, xpMult: 2 },
-  Hard: { time: 15 * 60, xpMult: 3 },
-  Insane: { time: 3 * 60, xpMult: 5 }
-};
-
-const TOPICS = ['Arrays', 'Strings', 'Trees', 'Graphs', 'Dynamic Programming'];
+const TOPICS = ['CVC Words', 'Vowel Teams', 'Two Consonants', 'w, x, y Endings', 'Mixed Challenge'];
+const WORDS_PER_ROUND = 25;
 
 const getBackSprite = (id) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/back/${id}.gif`;
 
@@ -93,63 +87,74 @@ const SHOP_ITEMS = [
 
 const SPRITES = {
   enemy: {
-    'Arrays': 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/76.gif', // Golem
-    'Strings': 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/24.gif', // Arbok
-    'Trees': 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/185.gif', // Sudowoodo
-    'Graphs': 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/596.gif', // Galvantula
-    'Dynamic Programming': 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/94.gif' // Gengar
+    'CVC Words': 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/76.gif', // Golem
+    'Vowel Teams': 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/24.gif', // Arbok
+    'Two Consonants': 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/185.gif', // Sudowoodo
+    'w, x, y Endings': 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/596.gif', // Galvantula
+    'Mixed Challenge': 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/94.gif' // Gengar
   }
 };
 
 const BATTLE_BGS = {
-  'Arrays': 'url(/bg_cave.png)', // Cave
-  'Strings': 'url(/bg_swamp.png)', // Swamp
-  'Trees': 'url(/bg_forest.png)', // Forest
-  'Graphs': 'url(/bg_city.png)', // Cyber / Dark City
-  'Dynamic Programming': 'url(/bg_dungeon.png)' // Dungeon
+  'CVC Words': 'url(/bg_cave.png)', // Cave
+  'Vowel Teams': 'url(/bg_swamp.png)', // Swamp
+  'Two Consonants': 'url(/bg_forest.png)', // Forest
+  'w, x, y Endings': 'url(/bg_city.png)', // Cyber / Dark City
+  'Mixed Challenge': 'url(/bg_dungeon.png)' // Dungeon
 };
 
-const LEETCODE_PROBLEMS = [
-  // Arrays
-  { title: "Two Sum", difficulty: "Easy", topic: "Arrays", description: "Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.", examples: ["Input: nums = [2,7,11,15], target = 9 -> Output: [0,1]"], constraints: ["2 <= nums.length <= 10^4", "-10^9 <= nums[i] <= 10^9"], hint: "Try using a hash map to store the elements you've seen so far to achieve O(N) time complexity." },
-  { title: "Container With Most Water", difficulty: "Medium", topic: "Arrays", description: "You are given an integer array height of length n. There are n vertical lines drawn such that the two endpoints of the ith line are (i, 0) and (i, height[i]). Find two lines that together with the x-axis form a container, such that the container contains the most water.", examples: ["Input: height = [1,8,6,2,5,4,8,3,7] -> Output: 49"], constraints: ["n == height.length", "2 <= n <= 10^5"], hint: "Use two pointers, starting from both ends of the array, and move the pointer pointing to the shorter line inward." },
-  { title: "First Missing Positive", difficulty: "Hard", topic: "Arrays", description: "Given an unsorted integer array nums, return the smallest missing positive integer. You must implement an algorithm that runs in O(n) time and uses O(1) auxiliary space.", examples: ["Input: nums = [1,2,0] -> Output: 3", "Input: nums = [3,4,-1,1] -> Output: 2"], constraints: ["1 <= nums.length <= 10^5"], hint: "Try to place each number in its correct index (i.e., put 1 at index 0, 2 at index 1, ...). Basically cycle sort." },
-  
-  // Strings
-  { title: "Valid Palindrome", difficulty: "Easy", topic: "Strings", description: "A phrase is a palindrome if, after converting all uppercase letters into lowercase letters and removing all non-alphanumeric characters, it reads the same forward and backward.", examples: ["Input: s = 'A man, a plan, a canal: Panama' -> Output: true"], constraints: ["1 <= s.length <= 2 * 10^5"], hint: "Use two pointers from both ends of the string and compare alphanumeric characters." },
-  { title: "Longest Substring Without Repeating Characters", difficulty: "Medium", topic: "Strings", description: "Given a string s, find the length of the longest substring without repeating characters.", examples: ["Input: s = 'abcabcbb' -> Output: 3"], constraints: ["0 <= s.length <= 5 * 10^4"], hint: "Use a sliding window approach with a set or a map to track character indices." },
-  { title: "Minimum Window Substring", difficulty: "Hard", topic: "Strings", description: "Given two strings s and t of lengths m and n respectively, return the minimum window substring of s such that every character in t (including duplicates) is included in the window.", examples: ["Input: s = 'ADOBECODEBANC', t = 'ABC' -> Output: 'BANC'"], constraints: ["m == s.length", "n == t.length"], hint: "Use a sliding window. Expand right to find a valid window, then contract left to minimize it." },
+const SPELLING_PROBLEMS = [
+  // CVC Words (Double)
+  { base: "run", suffix: "ing", options: ["running", "runing"], result: "running", topic: "CVC Words", hint: "1 syllable, ends in CVC. Double the consonant!" },
+  { base: "hop", suffix: "ed", options: ["hopped", "hoped"], result: "hopped", topic: "CVC Words", hint: "Ends in CVC! Double the p!" },
+  { base: "big", suffix: "er", options: ["bigger", "biger"], result: "bigger", topic: "CVC Words", hint: "Ends in CVC! Double the g!" },
+  { base: "fit", suffix: "est", options: ["fittest", "fitest"], result: "fittest", topic: "CVC Words", hint: "Ends in CVC! Double the t!" },
+  { base: "sit", suffix: "ing", options: ["sitting", "siting"], result: "sitting", topic: "CVC Words", hint: "Ends in CVC! Double the t!" },
+  { base: "stop", suffix: "ed", options: ["stopped", "stoped"], result: "stopped", topic: "CVC Words", hint: "Ends in CVC! Double the p!" },
+  { base: "bat", suffix: "ed", options: ["batted", "bated"], result: "batted", topic: "CVC Words", hint: "Ends in CVC! Double the t!" },
+  { base: "mad", suffix: "er", options: ["madder", "mader"], result: "madder", topic: "CVC Words", hint: "Ends in CVC! Double the d!" },
+  { base: "sad", suffix: "est", options: ["saddest", "sadest"], result: "saddest", topic: "CVC Words", hint: "Ends in CVC! Double the d!" },
+  { base: "rub", suffix: "ed", options: ["rubbed", "rubed"], result: "rubbed", topic: "CVC Words", hint: "Ends in CVC! Double the b!" },
+  { base: "win", suffix: "ing", options: ["winning", "wining"], result: "winning", topic: "CVC Words", hint: "Ends in CVC! Double the n!" },
+  { base: "slip", suffix: "ed", options: ["slipped", "sliped"], result: "slipped", topic: "CVC Words", hint: "Ends in CVC! Double the p!" },
+  { base: "cut", suffix: "ing", options: ["cutting", "cuting"], result: "cutting", topic: "CVC Words", hint: "Ends in CVC! Double the t!" },
+  { base: "get", suffix: "ing", options: ["getting", "geting"], result: "getting", topic: "CVC Words", hint: "Ends in CVC! Double the t!" },
 
-  // Trees
-  { title: "Maximum Depth of Binary Tree", difficulty: "Easy", topic: "Trees", description: "Given the root of a binary tree, return its maximum depth. A binary tree's maximum depth is the number of nodes along the longest path from the root node down to the farthest leaf node.", examples: ["Input: root = [3,9,20,null,null,15,7] -> Output: 3"], constraints: ["The number of nodes in the tree is in the range [0, 10^4]."], hint: "Can be solved easily using recursion: max(depth(left), depth(right)) + 1." },
-  { title: "Binary Tree Level Order Traversal", difficulty: "Medium", topic: "Trees", description: "Given the root of a binary tree, return the level order traversal of its nodes' values. (i.e., from left to right, level by level).", examples: ["Input: root = [3,9,20,null,null,15,7] -> Output: [[3],[9,20],[15,7]]"], constraints: ["The number of nodes in the tree is in the range [0, 2000]."], hint: "Use a queue to perform Breadth-First Search (BFS)." },
-  { title: "Serialize and Deserialize Binary Tree", difficulty: "Hard", topic: "Trees", description: "Design an algorithm to serialize and deserialize a binary tree. There is no restriction on how your serialization/deserialization algorithm should work.", examples: ["Input: root = [1,2,3,null,null,4,5] -> Output: [1,2,3,null,null,4,5]"], constraints: ["The number of nodes in the tree is in the range [0, 10^4]."], hint: "Pre-order traversal is often a good way to serialize a tree into a space-separated string." },
+  // Vowel Teams (No Double)
+  { base: "rain", suffix: "ing", options: ["raining", "rainning"], result: "raining", topic: "Vowel Teams", hint: "Two vowels together (ai). Do NOT double!" },
+  { base: "look", suffix: "ing", options: ["looking", "lookking"], result: "looking", topic: "Vowel Teams", hint: "Two vowels together (oo). Do NOT double!" },
+  { base: "wait", suffix: "ed", options: ["waited", "waitted"], result: "waited", topic: "Vowel Teams", hint: "Two vowels together (ai). Do NOT double!" },
+  { base: "keep", suffix: "ing", options: ["keeping", "keepping"], result: "keeping", topic: "Vowel Teams", hint: "Two vowels together (ee). Do NOT double!" },
+  { base: "boil", suffix: "ing", options: ["boiling", "boilling"], result: "boiling", topic: "Vowel Teams", hint: "Two vowels together (oi). Do NOT double!" },
+  { base: "read", suffix: "ing", options: ["reading", "readding"], result: "reading", topic: "Vowel Teams", hint: "Two vowels together (ea). Do NOT double!" },
+  { base: "clean", suffix: "ed", options: ["cleaned", "cleanned"], result: "cleaned", topic: "Vowel Teams", hint: "Two vowels together (ea). Do NOT double!" },
+  { base: "float", suffix: "ed", options: ["floated", "floatted"], result: "floated", topic: "Vowel Teams", hint: "Two vowels together (oa). Do NOT double!" },
 
-  // Graphs
-  { title: "Find Center of Star Graph", difficulty: "Easy", topic: "Graphs", description: "There is an undirected star graph consisting of n nodes labeled from 1 to n. A star graph is a graph where there is one center node and exactly n - 1 edges that connect the center node with every other node.", examples: ["Input: edges = [[1,2],[2,3],[4,2]] -> Output: 2"], constraints: ["3 <= n <= 10^5"], hint: "The center node must appear in every edge. Just check the first two edges!" },
-  { title: "Number of Islands", difficulty: "Medium", topic: "Graphs", description: "Given an m x n 2D binary grid grid which represents a map of '1's (land) and '0's (water), return the number of islands. An island is surrounded by water and is formed by connecting adjacent lands horizontally or vertically.", examples: ["Input: grid = [\n  ['1','1','0','0','0'],\n  ['1','1','0','0','0'],\n  ['0','0','1','0','0'],\n  ['0','0','0','1','1']\n] -> Output: 3"], constraints: ["m == grid.length", "n == grid[i].length"], hint: "Iterate through the grid. When you find a '1', increment the island count and use DFS/BFS to sink the entire island (turn adjacent '1's to '0's)." },
-  { title: "Word Ladder", difficulty: "Hard", topic: "Graphs", description: "A transformation sequence from word beginWord to word endWord using a dictionary wordList is a sequence of words beginWord -> s1 -> s2 -> ... -> sk such that every adjacent pair of words differs by a single letter. Return the number of words in the shortest transformation sequence.", examples: ["Input: beginWord = 'hit', endWord = 'cog', wordList = ['hot','dot','dog','lot','log','cog'] -> Output: 5"], constraints: ["1 <= beginWord.length <= 10"], hint: "Use Breadth-First Search (BFS) to find the shortest path. Generate all possible next words by changing one letter." },
+  // Two Consonants (No Double)
+  { base: "jump", suffix: "ed", options: ["jumped", "jumpped"], result: "jumped", topic: "Two Consonants", hint: "Ends in two consonants (mp). Do NOT double!" },
+  { base: "help", suffix: "er", options: ["helper", "helpper"], result: "helper", topic: "Two Consonants", hint: "Ends in two consonants (lp). Do NOT double!" },
+  { base: "fast", suffix: "est", options: ["fastest", "fasttest"], result: "fastest", topic: "Two Consonants", hint: "Ends in two consonants (st). Do NOT double!" },
+  { base: "wash", suffix: "ed", options: ["washed", "washhed"], result: "washed", topic: "Two Consonants", hint: "Ends in two consonants (sh). Do NOT double!" },
+  { base: "bump", suffix: "ed", options: ["bumped", "bumpped"], result: "bumped", topic: "Two Consonants", hint: "Ends in two consonants (mp). Do NOT double!" },
+  { base: "sing", suffix: "ing", options: ["singing", "singging"], result: "singing", topic: "Two Consonants", hint: "Ends in two consonants (ng). Do NOT double!" },
+  { base: "hunt", suffix: "ed", options: ["hunted", "huntted"], result: "hunted", topic: "Two Consonants", hint: "Ends in two consonants (nt). Do NOT double!" },
 
-  // Dynamic Programming
-  { title: "Climbing Stairs", difficulty: "Easy", topic: "Dynamic Programming", description: "You are climbing a staircase. It takes n steps to reach the top. Each time you can either climb 1 or 2 steps. In how many distinct ways can you climb to the top?", examples: ["Input: n = 3 -> Output: 3 (1+1+1, 1+2, 2+1)"], constraints: ["1 <= n <= 45"], hint: "This is essentially the Fibonacci sequence. f(n) = f(n-1) + f(n-2)." },
-  { title: "Coin Change", difficulty: "Medium", topic: "Dynamic Programming", description: "You are given an integer array coins representing coins of different denominations and an integer amount representing a total amount of money. Return the fewest number of coins that you need to make up that amount. If that amount of money cannot be made up by any combination of the coins, return -1.", examples: ["Input: coins = [1,2,5], amount = 11 -> Output: 3 (5+5+1)"], constraints: ["1 <= coins.length <= 12", "0 <= amount <= 10^4"], hint: "Use an array dp of size amount + 1, where dp[i] is the min coins needed for amount i." },
-  { title: "Regular Expression Matching", difficulty: "Hard", topic: "Dynamic Programming", description: "Given an input string s and a pattern p, implement regular expression matching with support for '.' and '*' where: '.' Matches any single character. '*' Matches zero or more of the preceding element.", examples: ["Input: s = 'ab', p = '.*' -> Output: true"], constraints: ["1 <= s.length <= 20", "1 <= p.length <= 20"], hint: "Use a 2D dp array where dp[i][j] is true if s[0..i) matches p[0..j)." }
+  // w, x, y Endings (No Double)
+  { base: "play", suffix: "ed", options: ["played", "playyed"], result: "played", topic: "w, x, y Endings", hint: "Words ending in y do NOT double!" },
+  { base: "snow", suffix: "ing", options: ["snowing", "snowwing"], result: "snowing", topic: "w, x, y Endings", hint: "Words ending in w do NOT double!" },
+  { base: "fix", suffix: "es", options: ["fixes", "fixxes"], result: "fixes", topic: "w, x, y Endings", hint: "Words ending in x do NOT double!" },
+  { base: "box", suffix: "er", options: ["boxer", "boxxer"], result: "boxer", topic: "w, x, y Endings", hint: "Words ending in x do NOT double!" },
+  { base: "mix", suffix: "ed", options: ["mixed", "mixxed"], result: "mixed", topic: "w, x, y Endings", hint: "Words ending in x do NOT double!" },
+  { base: "draw", suffix: "ing", options: ["drawing", "drawwing"], result: "drawing", topic: "w, x, y Endings", hint: "Words ending in w do NOT double!" },
+  { base: "stay", suffix: "ed", options: ["stayed", "stayyed"], result: "stayed", topic: "w, x, y Endings", hint: "Words ending in y do NOT double!" },
 ];
-
-const LANGUAGE_TEMPLATES = {
-  Python: "def solve():\n    # Your code here\n    pass",
-  JavaScript: "function solve() {\n    // Your code here\n}",
-  "C++": "class Solution {\npublic:\n    void solve() {\n        // Your code here\n    }\n};",
-  Java: "class Solution {\n    public void solve() {\n        // Your code here\n    }\n}"
-};
 
 // --- MAIN COMPONENT ---
 export default function App() {
   const [gameState, setGameState] = useState('TITLE'); // TITLE, LOADING, BATTLE, VICTORY, GAME_OVER
   
   // Settings
-  const [topic, setTopic] = useState('Arrays');
-  const [difficulty, setDifficulty] = useState('Easy');
+  const [topic, setTopic] = useState('CVC Words');
   
   // Admin State
   const [adminUser, setAdminUser] = useState('');
@@ -158,7 +163,7 @@ export default function App() {
   
   // Leaderboard State
   const [leaderboard, setLeaderboard] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('cq_leaderboard')) || []; }
+    try { return JSON.parse(localStorage.getItem('spellq_leaderboard')) || []; }
     catch(e) { return []; }
   });
 
@@ -173,7 +178,7 @@ export default function App() {
     };
     const updated = [...leaderboard, newEntry].sort((a,b) => b.xp - a.xp).slice(0, 10);
     setLeaderboard(updated);
-    localStorage.setItem('cq_leaderboard', JSON.stringify(updated));
+    localStorage.setItem('spellq_leaderboard', JSON.stringify(updated));
   };
   
   // Player State
@@ -185,14 +190,14 @@ export default function App() {
   
   // Enemy State
   const [enemy, setEnemy] = useState({
-    name: 'Monster', maxHp: 100, hp: 100, topic: 'Arrays'
+    name: 'Monster', maxHp: 100, hp: 100, topic: 'CVC Words'
   });
 
-  // Problem & Code
+  // Problem & Progress
   const [problem, setProblem] = useState(null);
-  const [code, setCode] = useState('');
-  const [language, setLanguage] = useState('JavaScript');
-  const [timer, setTimer] = useState(DIFFICULTIES['Easy'].time);
+  const [wordsSolvedInRound, setWordsSolvedInRound] = useState(0);
+  const [currentOptions, setCurrentOptions] = useState([]);
+  const [timer, setTimer] = useState(10 * 60); // 10 minutes per battle
   const [hint, setHint] = useState(null);
   
   // Battle Visuals
@@ -210,13 +215,12 @@ export default function App() {
     if (logEndRef.current) logEndRef.current.scrollIntoView({ behavior: 'smooth' });
   }, [logs]);
 
-  // Handle changing language cleanly resets template
+  // Update options when problem changes
   useEffect(() => {
-     if (gameState === 'BATTLE' && code.split('\n').length <= 5) {
-        setCode(LANGUAGE_TEMPLATES[language] || "");
-     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [language]);
+    if (problem && problem.options) {
+      setCurrentOptions([...problem.options].sort(() => Math.random() - 0.5));
+    }
+  }, [problem]);
 
   // Timer logic
   useEffect(() => {
@@ -271,32 +275,35 @@ export default function App() {
     }, 500);
   };
 
+  const fetchRandomProblem = () => {
+    let availableProbs = SPELLING_PROBLEMS;
+    if (topic !== 'Mixed Challenge') {
+      availableProbs = availableProbs.filter(p => p.topic === topic);
+    }
+    return availableProbs.length > 0 ? availableProbs[Math.floor(Math.random() * availableProbs.length)] : SPELLING_PROBLEMS[0];
+  };
+
   const startGame = () => {
     setGameState('LOADING');
     
-    // Pick a problem from the statically defined Leetcode set based on topic & difficulty
-    const availableProbs = LEETCODE_PROBLEMS.filter(p => p.topic === topic && p.difficulty === difficulty);
-    const probData = availableProbs.length > 0 ? availableProbs[Math.floor(Math.random() * availableProbs.length)] : LEETCODE_PROBLEMS[0];
-    
     setTimeout(() => {
-        setProblem(probData);
+        setProblem(fetchRandomProblem());
         setGameState('BATTLE');
         setLogs([]);
-        addLog(`A wild ${topic} Monster appeared!`, 'system');
+        setWordsSolvedInRound(0);
+        addLog(`A wild ${topic} Monster appeared! (Defeat it by answering ${WORDS_PER_ROUND} words)`, 'system');
         
-        // Setup enemy & player for battle
         const isBoss = (player.problemsSolved + 1) % 5 === 0;
-        const enemyMaxHp = isBoss ? 300 : (difficulty === 'Hard' ? 200 : (difficulty === 'Medium' ? 150 : 100));
+        const enemyMaxHp = 100;
         setEnemy({
           name: isBoss ? `Boss ${topic} Lord` : `${topic} Minion`,
           maxHp: enemyMaxHp,
           hp: enemyMaxHp,
-          topic: probData.topic,
+          topic: topic,
           isBoss
         });
         
-        setTimer(DIFFICULTIES[difficulty].time);
-        setCode(LANGUAGE_TEMPLATES[language] || `// Your code here`);
+        setTimer(10 * 60); // 10 minutes
         setHint(null);
     }, 800);
   };
@@ -305,117 +312,103 @@ export default function App() {
     if (!problem) return;
     addLog("You channel your energy to reveal a vision...", 'system');
     setEnemy(e => {
-      const regenerated = Math.min(e.maxHp, e.hp + 10);
-      spawnDamageNumber(10, false, false, true);
+      const regenerated = Math.min(e.maxHp, e.hp + 5);
+      spawnDamageNumber(5, false, false, true);
       playSFX('heal');
-      addLog(`The monster absorbs your focus and regenerates 10 HP!`, 'enemy');
+      addLog(`The monster regenerates 5 HP!`, 'enemy');
       return { ...e, hp: regenerated };
     });
     
-    setHint(problem.hint || "Trust your instincts and write clean code.");
+    setHint(problem.hint || "Trust your spelling instincts!");
   };
 
-  const submitCode = () => {
-    if (!code.trim() || !problem) return;
+  const submitAnswer = (selectedOption) => {
+    if (!problem || enemy.hp <= 0) return;
     
     setPlayerAnim('anim-player-attack');
-    addLog("You cast your code at the enemy... die motherfucker", 'system');
+    addLog(`You cast the word: ${selectedOption}!`, 'system');
     
-    // MOCK JUDGEMENT
-    const template = LANGUAGE_TEMPLATES[language] || "";
-    const isModified = code.length > template.length + 15 && code !== template;
-    const isVeryLong = code.length > template.length + 50 && !code.includes("Math.random()");
+    const isCorrect = selectedOption === problem.result;
 
-    let evalData;
-    if (code.includes("Math.random()") || code.includes("return true") || code.includes("return false")) {
-      evalData = { verdict: "Wrong", damage: 0, xpEarned: 0, rpgMessage: "The enemy easily dodges your predictable attack!" };
-    } else if (code.length < template.length || code.includes("error") || code.includes("crash")) {
-      evalData = { verdict: "CritFail", damage: 0, xpEarned: 0, rpgMessage: "CRITICAL FAILURE! Your code crashed and exploded in your face!" };
-    } else if (isVeryLong) {
-      evalData = { verdict: "Correct", damage: 100, xpEarned: 50, rpgMessage: "CRITICAL HIT! Your efficient logic pierces the enemy's armor!" };
-    } else if (isModified) {
-      evalData = { verdict: "Partial", damage: 30, xpEarned: 15, rpgMessage: "Your code is partially correct, it hits but misses edge cases!" };
-    } else {
-      evalData = { verdict: "Wrong", damage: 0, xpEarned: 0, rpgMessage: "You barely changed the template! Your spell misfired wildly!" };
-    }
-    
-    setTimeout(() => {
-      setPlayerAnim('');
-      
-      if (evalData.verdict === 'Correct' || evalData.verdict === 'Partial') {
-        const comboMult = 1 + (player.streak * 0.2); // 20% bonus damage per streak
-        const dmg = Math.floor((evalData.damage || 50) * comboMult);
-        if (comboMult > 1) addLog(`COMBO MULTIPLIER! x${comboMult.toFixed(1)} Damage!`, 'crit');
+    if (isCorrect) {
+      setTimeout(() => {
+        setPlayerAnim('');
+        const comboMult = 1 + (player.streak * 0.1); 
+        // We want 25 words to kill the enemy. Base maxHp is 100.
+        // Each correct word deals 100 / 25 = 4 damage.
+        let dmg = Math.ceil((enemy.maxHp / WORDS_PER_ROUND) * comboMult);
+        if (comboMult > 1) addLog(`STREAK COMBO!`, 'crit');
 
         setEnemyAnim('anim-hurt');
-        spawnDamageNumber(dmg, false, evalData.verdict === 'Correct');
-        addLog(evalData.rpgMessage, evalData.verdict === 'Correct' ? 'crit' : 'attack');
-        if (evalData.verdict === 'Correct') playSFX('crit'); else playSFX('attack');
+        spawnDamageNumber(dmg, false, true);
+        addLog("CRITICAL HIT! Your spelling is flawless!", 'crit');
+        playSFX('crit');
         
-        setEnemy(e => {
-          const newHp = Math.max(0, e.hp - dmg);
-          if (newHp === 0) {
-            handleVictory(evalData.xpEarned || 50);
-          }
-          return { ...e, hp: newHp };
+        setWordsSolvedInRound(prev => {
+          const nextVal = prev + 1;
+          
+          setEnemy(e => {
+            // Force 0 HP if this is the final word, to avoid rounding issues
+            const newHp = nextVal >= WORDS_PER_ROUND ? 0 : Math.max(0, e.hp - dmg);
+            
+            if (newHp === 0) {
+              handleVictory(50 * WORDS_PER_ROUND); // Big XP reward for finishing a round
+            } else {
+              setProblem(fetchRandomProblem());
+              setHint(null);
+            }
+            return { ...e, hp: newHp };
+          });
+          
+          return nextVal;
         });
-        
+
         setTimeout(() => setEnemyAnim(''), 500);
-      } else {
-        // Wrong answer -> Enemy counter attacks
-        // If CritFail -> self damage + enemy attack
-        if (evalData.verdict === 'CritFail') {
-             setPlayerAnim('anim-hurt');
-             setScreenShake('anim-screen-shake');
-             spawnDamageNumber(40, true, true);
-             playSFX('error');
-             addLog(evalData.rpgMessage, 'enemy');
-             setPlayer(p => {
-               const newHp = Math.max(0, p.hp - 40);
-               if (newHp === 0) { saveScore(p); setTimeout(() => setGameState('GAME_OVER'), 1000); }
-               return { ...p, hp: newHp, streak: 0 };
-             });
-        } else {
-             setEnemyAnim('anim-enemy-attack');
-             setTimeout(() => setPlayerAnim('anim-hurt'), 200);
-             const dmg = 20;
-             spawnDamageNumber(dmg, true);
-             playSFX('hurt');
-             setScreenShake('anim-screen-shake');
-             addLog(evalData.rpgMessage, 'enemy');
-             addLog(`${enemy.name} counterattacks for ${dmg} damage!`, 'enemy');
-             
-             setPlayer(p => {
-               const newHp = Math.max(0, p.hp - dmg);
-               if (newHp === 0) {
-                 saveScore(p);
-                 setTimeout(() => setGameState('GAME_OVER'), 1000);
-               }
-               return { ...p, hp: newHp, streak: 0 };
-             });
-        }
+      }, 500); // Wait for cast animation
+    } else {
+      setTimeout(() => {
+        setPlayerAnim('');
+        setEnemyAnim('anim-enemy-attack');
+        setTimeout(() => setPlayerAnim('anim-hurt'), 200);
+        const dmg = 15;
+        spawnDamageNumber(dmg, true);
+        playSFX('hurt');
+        setScreenShake('anim-screen-shake');
+        addLog(`Incorrect! The correct word is ${problem.result}.`, 'enemy');
+        addLog(`${enemy.name} counterattacks for ${dmg} damage!`, 'enemy');
+        
+        // Reset streak, and move to next problem anyway so they don't get stuck
+        setPlayer(p => {
+          const newHp = Math.max(0, p.hp - dmg);
+          if (newHp === 0) {
+            saveScore(p);
+            setTimeout(() => setGameState('GAME_OVER'), 1000);
+          }
+          return { ...p, hp: newHp, streak: 0 };
+        });
+
+        setProblem(fetchRandomProblem());
+        setHint(null);
         
         setTimeout(() => {
           setEnemyAnim('');
           setPlayerAnim('');
           setScreenShake('');
         }, 600);
-      }
-    }, 500); // Wait for cast animation
+      }, 500);
+    }
   };
 
   const handleVictory = (baseXp) => {
     clearInterval(timerRef.current);
     addLog("Victory! The enemy disintegrates.", 'system');
     
-    // Bonus calculations
     const isFlawless = player.hp === player.maxHp;
     const flawlessBonus = isFlawless ? 2.0 : 1.0;
-    const streakBonus = 1 + (player.streak * 0.1); // 10% more XP/Gold per streak length
+    const streakBonus = 1 + (player.streak * 0.1);
 
-    const timeBonus = Math.floor((timer / DIFFICULTIES[difficulty].time) * 20);
-    const xpGained = Math.floor((baseXp + timeBonus) * DIFFICULTIES[difficulty].xpMult * flawlessBonus * streakBonus);
-    const goldGained = xpGained;
+    const xpGained = Math.floor(baseXp * flawlessBonus * streakBonus);
+    const goldGained = Math.floor(xpGained / 10);
     
     if (isFlawless) addLog(`FLAWLESS VICTORY! Double XP/Gold!`, 'crit');
     if (player.streak > 0) addLog(`STREAK BONUS: x${streakBonus.toFixed(1)} Rewards!`, 'crit');
@@ -424,15 +417,14 @@ export default function App() {
       let newXp = p.xp + xpGained;
       let newLevel = p.level;
       let newMaxHp = p.maxHp;
-      let newHp = Math.min(newMaxHp, p.hp + 20); // Heal 20 on win
+      let newHp = Math.min(newMaxHp, p.hp + 50); 
       
-      // Level up formula
-      const xpNeeded = newLevel * 100;
+      const xpNeeded = newLevel * 200;
       if (newXp >= xpNeeded) {
         newLevel++;
         newXp -= xpNeeded;
         newMaxHp += 20;
-        newHp = newMaxHp; // Full heal on level up
+        newHp = newMaxHp; 
         playSFX('level');
         addLog(`Level Up! You are now Level ${newLevel}!`, 'crit');
       }
@@ -450,14 +442,18 @@ export default function App() {
     setGameState('TITLE');
   };
 
-  // Renderers
+  const formatTime = (s) => `${Math.floor(s/60)}:${(s%60).toString().padStart(2, '0')}`;
+
+  const getPlayerSprite = () => player.equippedSprite || getBackSprite(4);
+  const getEnemySprite = () => SPRITES.enemy[enemy.topic] || SPRITES.enemy['Mixed Challenge'];
+
   if (gameState === 'TITLE') {
     return (
       <div className="title-screen font-pixel">
-        <h1>CODE QUEST</h1>
+        <h1>SPELLING QUEST</h1>
         <div className="form-panel" style={{ width: '450px' }}>
           <p style={{ textAlign: 'center', fontSize: '0.8rem', color: 'var(--code-gray)', marginBottom: '1rem', lineHeight: '1.5' }}>
-            Battle Monsters by solving legendary Leetcode Problems!
+            Battle Monsters by mastering the Consonant Doubling Rule!
           </p>
           <div style={{ textAlign: 'center', color: 'var(--accent)', marginBottom: '1rem' }}>
             🪙 Gold: {player.gold || 0}
@@ -466,12 +462,6 @@ export default function App() {
             <label>TOPIC</label>
             <select value={topic} onChange={e => setTopic(e.target.value)}>
               {TOPICS.map(t => <option key={t}>{t}</option>)}
-            </select>
-          </div>
-          <div className="label-group">
-            <label>DIFFICULTY</label>
-            <select value={difficulty} onChange={e => setDifficulty(e.target.value)}>
-              {Object.keys(DIFFICULTIES).map(d => <option key={d}>{d}</option>)}
             </select>
           </div>
           <button className="btn-start font-pixel" onClick={startGame}>START BATTLE</button>
@@ -527,7 +517,7 @@ export default function App() {
           <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid #555', paddingBottom: '1rem', marginBottom: '1rem', color: 'var(--accent)', fontSize: '1.2rem' }}>
             <span style={{ width: '10%' }}>#</span>
             <span style={{ width: '25%' }}>DATE</span>
-            <span style={{ width: '15%', textAlign: 'center' }}>SOLVED</span>
+            <span style={{ width: '15%', textAlign: 'center' }}>ROUNDS</span>
             <span style={{ width: '25%', textAlign: 'center' }}>XP</span>
             <span style={{ width: '25%', textAlign: 'right' }}>BEST STREAK</span>
           </div>
@@ -627,68 +617,64 @@ export default function App() {
     );
   }
 
-  // Calculate lines for Monaco mock
-  const lineCount = code.split('\n').length;
-  const lines = Array.from({ length: Math.max(10, lineCount) }, (_, i) => i + 1);
-
-  const formatTime = (s) => `${Math.floor(s/60)}:${(s%60).toString().padStart(2, '0')}`;
-
-  const getPlayerSprite = () => {
-    return player.equippedSprite || getBackSprite(4);
-  };
-  
-  const getEnemySprite = () => SPRITES.enemy[enemy.topic] || '👾';
-
   return (
     <div className="game-container">
-      {/* LEFT: CODE ARENA */}
-      <div className="code-arena font-code">
-        <div className="problem-header">
-          <div className="problem-title">
-            <span>{problem?.title || 'Unknown Problem'}</span>
-            <span className={`difficulty-badge diff-${difficulty}`}>{difficulty}</span>
+      {/* LEFT: SPELLING ARENA */}
+      <div className="code-arena font-pixel">
+        <div className="problem-header" style={{ marginBottom: '2rem' }}>
+          <div className="problem-title" style={{ fontSize: '1.5rem', color: 'var(--accent)' }}>
+            <span>Spell the Word!</span>
+            <span className="level-badge" style={{ marginLeft: '1rem', background: '#333', color: 'white', padding: '0.5rem', borderRadius: '4px' }}>
+              Word {wordsSolvedInRound + 1} of {WORDS_PER_ROUND}
+            </span>
           </div>
-          <div className="level-badge" style={{ color: 'var(--code-gray)' }}>Topic: {problem?.topic}</div>
+          <div className="level-badge" style={{ color: 'var(--code-gray)', marginTop: '0.5rem' }}>Topic: {problem?.topic}</div>
         </div>
         
-        <div className="problem-description">
-          <p dangerouslySetInnerHTML={{ __html: problem?.description || '' }}></p>
-          <br/>
-          <strong>Examples:</strong>
-          <ul>{problem?.examples?.map((ex, i) => <li key={i}>{ex}</li>)}</ul>
-          <br/>
-          <strong>Constraints:</strong>
-          <ul>{problem?.constraints?.map((c, i) => <li key={i}>{c}</li>)}</ul>
-        </div>
-        
-        <div className="editor-toolbar">
-          <select value={language} onChange={e => setLanguage(e.target.value)}>
-            <option>JavaScript</option>
-            <option>Python</option>
-            <option>C++</option>
-            <option>Java</option>
-          </select>
-          <span style={{ fontSize: '0.8rem', color: '#888' }}>solution</span>
-        </div>
-        
-        <div className="monaco-editor-wrapper">
-          <div className="line-numbers">
-            {lines.map(l => <div key={l}>{l}</div>)}
+        <div className="problem-description" style={{ fontSize: '1.2rem', textAlign: 'center', background: '#111', padding: '2rem', borderRadius: '8px', border: '2px dashed #444', marginBottom: '2rem' }}>
+          <div style={{ fontSize: '1rem', color: '#aaa', marginBottom: '1rem' }}>Base Word + Suffix</div>
+          <div style={{ fontSize: '3rem', fontWeight: 'bold', color: 'white' }}>
+            {problem?.base} <span style={{ color: 'var(--hp-green)' }}>+ {problem?.suffix}</span>
           </div>
-          <textarea 
-            className="code-textarea font-code" 
-            value={code} 
-            onChange={e => setCode(e.target.value)} 
-            spellCheck="false"
-          />
-          <div className={`timer-display font-pixel ${timer <= 60 ? 'timer-running-out' : ''}`}>
+        </div>
+        
+        <div className="monaco-editor-wrapper" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '2rem' }}>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem', color: '#ccc' }}>Select the correct spelling to attack:</div>
+          
+          <div style={{ display: 'flex', gap: '1.5rem', justifyContent: 'center', marginTop: '1rem', flexWrap: 'wrap' }}>
+            {currentOptions.map(opt => (
+               <button 
+                  key={opt}
+                  onClick={() => submitAnswer(opt)}
+                  disabled={enemy.hp <= 0}
+                  style={{
+                    fontSize: '2rem',
+                    padding: '1rem 2rem',
+                    background: '#222',
+                    color: 'var(--accent)',
+                    border: '3px solid #555',
+                    borderRadius: '8px',
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                    transition: 'all 0.2s',
+                    minWidth: '200px'
+                  }}
+                  onMouseOver={(e) => e.target.style.background = '#444'}
+                  onMouseOut={(e) => e.target.style.background = '#222'}
+               >
+                 {opt}
+               </button>
+            ))}
+          </div>
+          
+          <div className={`timer-display font-pixel ${timer <= 60 ? 'timer-running-out' : ''}`} style={{ position: 'relative', marginTop: '3rem', right: 'auto', bottom: 'auto' }}>
             {formatTime(timer)}
           </div>
           
           {hint && (
-            <div className="hint-panel">
-              <span style={{fontWeight: 'bold'}}> Ancient Scroll Reveals:</span>
-              <p>{hint}</p>
+            <div className="hint-panel" style={{ width: '100%', marginTop: '2rem' }}>
+              <span style={{fontWeight: 'bold', color: 'var(--purple-glow)'}}> Teacher's Hint:</span>
+              <p style={{ marginTop: '0.5rem' }}>{hint}</p>
             </div>
           )}
         </div>
@@ -711,17 +697,15 @@ export default function App() {
           >
             🧪 DRINK ({player.potions})
           </button>
-
-          <button className="btn-action btn-submit" onClick={submitCode} disabled={!problem || enemy.hp <= 0}>SUBMIT ATTACK</button>
         </div>
       </div>
 
       {/* RIGHT: RPG WORLD */}
-      <div className={`rpg-world font-pixel ${screenShake}`} style={{ backgroundImage: BATTLE_BGS[enemy.topic] || BATTLE_BGS['Arrays'] }}>
+      <div className={`rpg-world font-pixel ${screenShake}`} style={{ backgroundImage: BATTLE_BGS[enemy.topic] || BATTLE_BGS['CVC Words'] }}>
         <div className="hud-top">
           <div className="player-info">
             <span style={{color: 'white'}}>HERO {player.streak >= 3 && '🔥'.repeat(Math.min(3, Math.floor(player.streak/3)))}</span>
-            <span className="level-badge">LVL {player.level} | XP: {player.xp}/{player.level*100} | 🪙 {player.gold || 0}</span>
+            <span className="level-badge">LVL {player.level} | XP: {player.xp}/{player.level*200} | 🪙 {player.gold || 0}</span>
             <div className="hp-bar-container">
               <div className="hp-bar-fill" style={{ width: `${(player.hp / player.maxHp) * 100}%` }}></div>
               <span className="hp-text">{Math.floor(player.hp)}/{player.maxHp}</span>
@@ -739,7 +723,6 @@ export default function App() {
         </div>
 
         <div className="battle-scene">
-          {/* Damage Numbers Overlay */}
           {damageNumbers.map(d => (
             <div key={d.id} 
               className={`damage-number ${d.crit ? 'damage-crit' : ''} ${d.isPlayer ? 'damage-player' : ''} ${d.heal ? 'damage-heal' : ''}`}
@@ -778,7 +761,7 @@ export default function App() {
       {gameState === 'GAME_OVER' && (
         <div className="overlay font-pixel">
           <h2 style={{color: 'var(--hp-red)'}}>GAME OVER</h2>
-          <p>You succumbed to the complexity...</p>
+          <p>You succumbed to the spelling errors...</p>
           <button onClick={restart}>RESTART QUEST</button>
         </div>
       )}
